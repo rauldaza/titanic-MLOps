@@ -1,10 +1,7 @@
 import pandas as pd
-import yaml
-import os
-
-def load_yaml(file_path):
-    with open(file_path, 'r') as file:
-        return yaml.safe_load(file)
+import numpy as np
+from components.utils import load_yaml
+from components.exceptions import DataContractException
 
 def columns_from_schema(schema):
     columns = schema.get('columns', None)
@@ -12,7 +9,7 @@ def columns_from_schema(schema):
         raise ValueError('Schema is missing columns key')
     return columns
 
-def validate_columns(df, schema):
+def validate_columns(df, schema, errors):
     columns = columns_from_schema(schema)
 
     columns_df = set(df.columns)
@@ -26,7 +23,20 @@ def validate_columns(df, schema):
 
         columns_schema.add(column_name)
 
-    return columns_df == columns_schema
+    columns_not_in_df = columns_schema - columns_df
+    columns_not_in_schema = columns_df - columns_schema
+    if columns_not_in_df:
+        errors.append({
+            'type': 'missing_columns',
+            'columns': columns_not_in_df,
+
+        })
+    
+    if columns_not_in_schema:
+        errors.append({
+            'type': 'extra_columns',
+            'columns': columns_not_in_schema,
+        })
 
 def validate_types(df, schema):
     columns = columns_from_schema(schema)
@@ -41,10 +51,9 @@ def validate_types(df, schema):
         if column_type is None:
             raise KeyError('Column is missing dtype key')
 
-        if df[column_name].dtype != column_type:
+        if df[column_name].dtype != np.dtype(column_type):
             raise Exception(f'Column {column_name} has dtype {df[column_name].dtype}, expected {column_type}')
 
-    return True
 
 def validate_target(df, schema):
     target = schema.get('target', None)
@@ -52,8 +61,8 @@ def validate_target(df, schema):
     if target is None:
         raise KeyError('Schema is missing target key')
 
-    target_name = target[0].get('name', None)
-    target_type = target[0].get('dtype', None)
+    target_name = target.get('name', None)
+    target_type = target.get('dtype', None)
 
     if target_name is None:
         raise KeyError('Schema is missing target name key')
@@ -64,27 +73,26 @@ def validate_target(df, schema):
     if target_name not in df.columns:
         raise Exception(f'Column {target_name} is missing in dataframe')
 
-    if df[target_name].dtype != target_type:
+    if df[target_name].dtype != np.dtype(target_type):
         raise TypeError(f'Column {target_name} has dtype {df[target_name].dtype}, expected {target_type}')
 
-    return True
 
-def data_contract(df, schema, target=True):
+def validation_data_contract(df, schema, target=True):
     validate_columns(df, schema)
     validate_types(df, schema)
 
     if target:
         validate_target(df, schema)
-    
-    return True
+
 
 if __name__ == '__main__':
+    import yaml
 
     df = pd.read_csv('data/train.csv')
 
     schema = load_yaml('data_contracts/raw_schema.yaml')
 
     try:
-        data_contract(df, schema)
+        validation_data_contract(df, schema)
     except Exception as e:
         print(e)
