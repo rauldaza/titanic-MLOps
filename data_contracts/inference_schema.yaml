@@ -1,0 +1,19 @@
+columns:
+- name: Pclass
+  dtype: integer
+  nullable: False
+- name: Sex
+  dtype: string
+  nullable: False
+- name: Age
+  dtype: float
+  nullable: True
+- name: SibSp
+  dtype: integer
+  nullable: False
+- name: Parch
+  dtype: integer
+  nullable: False
+- name: Fare
+  dtype: float
+  nullable: False

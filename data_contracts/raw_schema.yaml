@@ -1,13 +1,21 @@
 columns:
 - name: PassengerId
-  dtype: int
+  dtype: integer
 - name: Pclass
-  dtype: int
+  dtype: integer
+- name: Name
+  dtype: string
 - name: Sex
-  dtype: str
+  dtype: string
 - name: Age
   dtype: float
-
-target: 
+- name: SibSp
+  dtype: integer
+- name: Parch
+  dtype: integer
+- name: Ticket
+  dtype: string
+- name: Fare
+  dtype: float
 - name: Survived
-  dtype: int
+  dtype: integer
