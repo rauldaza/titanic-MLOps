@@ -1,0 +1,13 @@
+columns:
+- name: PassengerId
+  dtype: int
+- name: Pclass
+  dtype: int
+- name: Sex
+  dtype: str
+- name: Age
+  dtype: float
+
+target: 
+- name: Survived
+  dtype: int
