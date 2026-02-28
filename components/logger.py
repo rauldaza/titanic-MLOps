@@ -1,5 +1,4 @@
 import logging
-import yaml
 
 def configure_logging(project_config):
     log_level = project_config.get('LOG_LEVEL', None) 
@@ -28,8 +27,12 @@ def configure_logging(project_config):
     root_logger.addHandler(console_handler)
 
 if __name__ == '__main__':
+    import yaml
 
-    configure_logging({'LOG_LEVEL': 'DEBUG'})
+    with open('configs/project_configs.yaml', 'r') as file:
+        project_config = yaml.safe_load(file)
+
+    configure_logging(project_config)
     
     logging.debug('Debug message')
     logging.info('Info message')
