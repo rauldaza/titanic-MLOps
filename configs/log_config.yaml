@@ -1,0 +1,28 @@
+logging:
+  version: 1
+  disable_existing_loggers: false
+
+  formatters:
+    standard:
+      format: '%(asctime)s | %(filename)s | line %(lineno)s | %(levelname)s : %(message)s'
+    
+  handlers:
+    console:
+      class: logging.StreamHandler
+      formatter: standard
+      level: DEBUG
+
+  loggers:
+    components:
+      level: DEBUG
+      handlers: [console]
+      propagate: false
+
+    pipelines:
+      level: INFO
+      handlers: [console]
+      propagate: false
+
+  root:
+    level: WARNING
+    handlers: [console]

@@ -1,98 +1,127 @@
 import pandas as pd
+from pandas.api.types import is_integer_dtype, is_float_dtype, is_string_dtype
 import numpy as np
+from abc import ABC, abstractmethod
+import logging
+
 from components.utils import load_yaml
 from components.exceptions import DataContractException
 
-def columns_from_schema(schema):
-    columns = schema.get('columns', None)
-    if columns is None:
-        raise ValueError('Schema is missing columns key')
-    return columns
+logger = logging.getLogger(__name__)
 
-def validate_columns(df, schema, errors):
-    columns = columns_from_schema(schema)
-
-    columns_df = set(df.columns)
-    columns_schema = set()
-    
-    for column_info in columns:
-        column_name = column_info.get('name', None)
+class BaseSchemaValidator(ABC):
+    def __init__(self, schema):
+        self.schema = schema
         
-        if column_name is None:
-            raise KeyError('Column is missing name key')
+        columns_schema = schema['columns']
+        if columns_schema is None:
+            raise KeyError('Schema is missing columns key')
 
-        columns_schema.add(column_name)
+        self.columns = {column_info['name']: column_info for column_info in columns_schema}
+        self.allowed_columns = self._get_allowed_columns()
 
-    columns_not_in_df = columns_schema - columns_df
-    columns_not_in_schema = columns_df - columns_schema
-    if columns_not_in_df:
-        errors.append({
-            'type': 'missing_columns',
-            'columns': columns_not_in_df,
-
-        })
+    @abstractmethod
+    def _get_allowed_columns(self):
+        pass
     
-    if columns_not_in_schema:
-        errors.append({
-            'type': 'extra_columns',
-            'columns': columns_not_in_schema,
-        })
+    def _validate_columns(self, df):
+        errors = []
+        columns = set(self.allowed_columns.keys())
+        columns_df = set(df.columns)
 
-def validate_types(df, schema):
-    columns = columns_from_schema(schema)
+        missing_columns = columns - columns_df
+        extra_columns = columns_df - columns
 
-    for column_info in columns:
-        column_name = column_info.get('name', None)
-        column_type = column_info.get('dtype', None)
+        if missing_columns:
+            errors.append({
+                'type': 'missing_columns',
+                'columns': missing_columns,
+            })
 
-        if column_name is None:
-            raise KeyError('Column is missin name key')
+        if extra_columns:
+            errors.append({
+                'type': 'extra_columns',
+                'columns': extra_columns,
+            })
 
-        if column_type is None:
-            raise KeyError('Column is missing dtype key')
+        return errors
 
-        if df[column_name].dtype != np.dtype(column_type):
-            raise Exception(f'Column {column_name} has dtype {df[column_name].dtype}, expected {column_type}')
+    def _validate_types(self, df):
+        errors = []
+        for column_info in self.columns.values():
+            column_name = column_info['name']
+            column_type = column_info['dtype']
 
+            check_method = {
+                'integer': is_integer_dtype,
+                'float': is_float_dtype,
+                'string': is_string_dtype,
+            }
 
-def validate_target(df, schema):
-    target = schema.get('target', None)
+            if not check_method[column_type](df[column_name]):
+                errors.append({
+                    'type': 'type_mismatch',
+                    'column': column_name,
+                    'expected': column_type,
+                    'found': df[column_name].dtype,
+                })
 
-    if target is None:
-        raise KeyError('Schema is missing target key')
+        return errors
 
-    target_name = target.get('name', None)
-    target_type = target.get('dtype', None)
+    def _validate_nullable(self, df):
+        errors = []
+        for column_info in self.columns.values():
+            column_name = column_info['name']
+            column_nullable = bool(column_info['nullable'])
 
-    if target_name is None:
-        raise KeyError('Schema is missing target name key')
+            if column_nullable:
+                continue
 
-    if target_type is None:
-        raise KeyError('Schema is missing target dtype key')
+            df_column_has_nulls = df[column_name].isnull().any()
+            if df_column_has_nulls:
+                errors.append({
+                    'type': 'null_values',
+                    'column': column_name,
+                })
 
-    if target_name not in df.columns:
-        raise Exception(f'Column {target_name} is missing in dataframe')
+        return errors
 
-    if df[target_name].dtype != np.dtype(target_type):
-        raise TypeError(f'Column {target_name} has dtype {df[target_name].dtype}, expected {target_type}')
+    @abstractmethod
+    def _run_validation(self, df):
+        pass
 
+    def validate(self, df):
+        errors = self._run_validation(df)
+        if errors:
+            raise DataContractException(errors)
 
-def validation_data_contract(df, schema, target=True):
-    validate_columns(df, schema)
-    validate_types(df, schema)
+class RawSchemaValidator(BaseSchemaValidator):
+    def __init__(self, schema):
+        super().__init__(schema)
 
-    if target:
-        validate_target(df, schema)
+    def _get_allowed_columns(self):
+        return self.columns | {self.schema['target']['name']: self.schema['target']}
+    
+    def _validate_primary_key(self, df):
+        errors = []
+        primary_key = self.schema['primary_key']
+        df_primary_key_has_duplicates = df[primary_key].duplicated().any()
+        if df_primary_key_has_duplicates:
+            errors.append({
+                'type': 'duplicate_primary_key',
+                'column': primary_key,
+            })
 
+        return errors
 
-if __name__ == '__main__':
-    import yaml
-
-    df = pd.read_csv('data/train.csv')
-
-    schema = load_yaml('data_contracts/raw_schema.yaml')
-
-    try:
-        validation_data_contract(df, schema)
-    except Exception as e:
-        print(e)
+    def _run_validation(self, df):
+        errors = []
+        logger.debug('Validating columns')
+        errors.extend(self._validate_columns(df))
+        logger.debug('Validating types')
+        errors.extend(self._validate_types(df))
+        logger.debug('Validating null values')
+        errors.extend(self._validate_nullable(df))
+        logger.debug('Validating primary key')
+        errors.extend(self._validate_primary_key(df))
+        return errors

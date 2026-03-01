@@ -1,19 +1,39 @@
+primary_key: PassengerId
+
 columns:
-- name: Pclass
+  - name: PassengerId
+    dtype: integer
+    nullable: False
+
+  - name: Pclass
+    dtype: integer
+    nullable: False
+
+  - name: Sex
+    dtype: string
+    nullable: False
+
+  - name: Age
+    dtype: float
+    nullable: False
+
+  - name: SibSp
+    dtype: integer
+    nullable: False
+
+  - name: Parch
+    dtype: integer
+    nullable: False
+
+  - name: Fare
+    dtype: float
+    nullable: False
+
+  - name: Embarked
+    dtype: string
+    nullable: False
+
+target:
+  name: Survived
   dtype: integer
-  nullable: False
-- name: Sex
-  dtype: string
-  nullable: False
-- name: Age
-  dtype: float
-  nullable: True
-- name: SibSp
-  dtype: integer
-  nullable: False
-- name: Parch
-  dtype: integer
-  nullable: False
-- name: Fare
-  dtype: float
   nullable: False
