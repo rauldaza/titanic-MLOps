@@ -1,5 +1,5 @@
 import pandas as pd
-from pandas.api.types import is_integer_dtype, is_float_dtype, is_string_dtype
+from pandas.api.types import is_integer_dtype, is_float_dtype, is_string_dtype, is_bool_dtype
 import numpy as np
 from abc import ABC, abstractmethod
 import logging
@@ -17,8 +17,11 @@ class BaseSchemaValidator(ABC):
         if columns_schema is None:
             raise KeyError('Schema is missing columns key')
 
-        self.columns = {column_info['name']: column_info for column_info in columns_schema}
+        self.columns = self._get_columns(columns_schema)
         self.allowed_columns = self._get_allowed_columns()
+
+    def _get_columns(self, columns_schema):
+        return {column_info['name']: column_info for column_info in columns_schema}
 
     @abstractmethod
     def _get_allowed_columns(self):
@@ -56,6 +59,7 @@ class BaseSchemaValidator(ABC):
                 'integer': is_integer_dtype,
                 'float': is_float_dtype,
                 'string': is_string_dtype,
+                'boolean': is_bool_dtype,
             }
 
             if not check_method[column_type](df[column_name]):
