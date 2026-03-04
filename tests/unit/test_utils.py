@@ -1,5 +1,5 @@
 import pytest
-from components.utils import load_yaml
+from core.utils import load_yaml
 import yaml
 
 class TestUtils:

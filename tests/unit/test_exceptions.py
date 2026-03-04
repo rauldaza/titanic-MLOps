@@ -1,4 +1,4 @@
-from components.exceptions import DataContractException
+from core.exceptions import DataContractException
 import pytest
 
 class TestDataContractException:
