@@ -14,7 +14,6 @@ if __name__ == '__main__':
 
     configure_logging(log_config['logging'])
     
-    
     logger.debug('Debug message')
     logger.info('Info message')
     logger.warning('Warning message')

@@ -76,8 +76,11 @@ class BaseSchemaValidator(ABC):
         errors = []
         for column_info in self.columns.values():
             column_name = column_info['name']
-            column_nullable = bool(column_info['nullable'])
 
+            column_nullable = column_info['nullable']
+            if not isinstance(column_nullable, bool):
+                raise ValueError('Schema "nullable" must be boolean')
+            
             if column_nullable:
                 continue
 
