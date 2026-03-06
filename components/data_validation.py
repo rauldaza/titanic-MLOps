@@ -1,7 +1,6 @@
 import pandas as pd
 from pandas.api.types import is_integer_dtype, is_float_dtype, is_string_dtype, is_bool_dtype
 import numpy as np
-from abc import ABC, abstractmethod
 import logging
 
 from core.utils import load_yaml
@@ -9,13 +8,16 @@ from core.exceptions import DataContractException
 
 logger = logging.getLogger(__name__)
 
-class BaseSchemaValidator(ABC):
-    def __init__(self, schema):
+class SchemaValidator:
+    def __init__(self, schema, include_target=True):
         self.schema = schema
+        self.include_target = include_target
         
         columns_schema = schema['columns']
         if columns_schema is None:
-            raise KeyError('Schema is missing columns key')
+            raise KeyError('Schema is missing "columns" key')
+        if include_target and (schema.get('target') is None):
+            raise KeyError('Schema is missing "target" key') 
 
         self.columns = self._get_columns(columns_schema)
         self.allowed_columns = self._get_allowed_columns()
@@ -23,9 +25,9 @@ class BaseSchemaValidator(ABC):
     def _get_columns(self, columns_schema):
         return {column_info['name']: column_info for column_info in columns_schema}
 
-    @abstractmethod
     def _get_allowed_columns(self):
-        pass
+        return self.columns \
+            | ({self.schema['target']['name']: self.schema['target']} if self.include_target else {})
     
     def _validate_columns(self, df):
         errors = []
@@ -93,22 +95,6 @@ class BaseSchemaValidator(ABC):
 
         return errors
 
-    @abstractmethod
-    def _run_validation(self, df):
-        pass
-
-    def validate(self, df):
-        errors = self._run_validation(df)
-        if errors:
-            raise DataContractException(errors)
-
-class RawSchemaValidator(BaseSchemaValidator):
-    def __init__(self, schema):
-        super().__init__(schema)
-
-    def _get_allowed_columns(self):
-        return self.columns | {self.schema['target']['name']: self.schema['target']}
-    
     def _validate_primary_key(self, df):
         errors = []
         primary_key = self.schema['primary_key']
@@ -132,3 +118,8 @@ class RawSchemaValidator(BaseSchemaValidator):
         logger.debug('Validating primary key')
         errors.extend(self._validate_primary_key(df))
         return errors
+
+    def validate(self, df):
+        errors = self._run_validation(df)
+        if errors:
+            raise DataContractException(errors)
