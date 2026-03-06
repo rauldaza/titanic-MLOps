@@ -10,15 +10,15 @@ class FeatureEngineering:
             raise ValueError('Config is missing drop_features key')
 
     def _add_honorific(self, df):
-        df['honorific'] = df['Name'].str.extract(r',\s*([^\.]+)\.')
+        df['Honorific'] = df['Name'].str.extract(r',\s*([^\.]+)\.')
         return df
 
     def _extract_cabin(self, df):
-        df[['cabin_level', 'cabin_number']] = df['Cabin'].str.extract(r'([A-Za-z]+)(\d+)')
+        df[['Cabin_level', 'Cabin_number']] = df['Cabin'].str.extract(r'([A-Za-z]+)(\d+)')
         return df
 
     def _add_family_size(self, df):
-        df['family_size'] = df[['SibSp', 'Parch']].sum(axis=1)
+        df['Family_size'] = df[['SibSp', 'Parch']].sum(axis=1)
         return df
 
     def _drop_features(self, df):

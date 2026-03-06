@@ -6,11 +6,14 @@ features:
     - 'SibSp'
     - 'Parch'
     - 'Fare'
+    - 'Cabin_number'
+    - 'Family_size'
 
   categorical_features:
     - 'Sex'
     - 'Embarked'
     - 'Pclass'
+    - 'Cabin_level'
 
   drop_features:
     - 'Name'
