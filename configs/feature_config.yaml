@@ -1,0 +1,19 @@
+features:
+  target: 'survived'
+  
+  numeric_features:
+    - 'Age'
+    - 'SibSp'
+    - 'Parch'
+    - 'Fare'
+
+  categorical_features:
+    - 'Sex'
+    - 'Embarked'
+    - 'Pclass'
+
+  drop_features:
+    - 'Name'
+    - 'Ticket'
+    - 'Cabin'
+    - 'PassengerId'
